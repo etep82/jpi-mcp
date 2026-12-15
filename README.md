@@ -371,6 +371,8 @@ npm start
 ## API Reference
 
 This MCP server wraps the JPI REST API v1. For detailed API documentation:
+- [**jpi-api.md**](./jpi-api.md) — full tool inventory (all 69 tools), endpoint map, entity model, JHQ linking, safety split, and deployment notes for reuse by external agents. **Note:** auth is the `X-Api-Key` header (not Bearer), and `JobNo` is not a v1 API field — see the corrections box at the top of that doc.
+- [**hermes-deployment.md**](./hermes-deployment.md) — VPS deployment runbook (stdio / HTTP-bridge / direct-REST paths) for running this server behind a Hermes agent.
 - [JPI API Swagger](https://api.just-plan-it.com/swagger)
 - [Just Plan It Website](https://just-plan-it.com)
 

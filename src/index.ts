@@ -192,7 +192,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_list_jobs_at_risk',
-    description: 'List jobs at risk of missing due dates. Returns only jobs where IsDueDateExceeded=true OR BufferLevel < threshold. Minimal fields for maximum token efficiency (~95% smaller than jpi_list_jobs).',
+    description: 'List jobs at risk of missing due dates. Returns only active jobs (Started/Planned, excludes Finished) where IsDueDateExceeded=true OR BufferLevel < threshold. Minimal fields for maximum token efficiency (~95% smaller than jpi_list_jobs).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -979,7 +979,10 @@ async function handleToolCall(name: string, args: Record<string, unknown>): Prom
         const jobs = await client.listJobs();
         const threshold = (args.bufferThreshold as number) ?? 1.0;
         return jobs
-          .filter(job => job.IsDueDateExceeded || (job.BufferLevel !== undefined && job.BufferLevel < threshold))
+          .filter(job =>
+            job.ExecuteStatus !== 'Finished' &&
+            (job.IsDueDateExceeded || (job.BufferLevel !== undefined && job.BufferLevel < threshold))
+          )
           .map(job => ({
             Guid: job.Guid,
             Name: job.Name,
