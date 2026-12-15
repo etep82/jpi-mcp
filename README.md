@@ -127,6 +127,8 @@ All API fields use **PascalCase** to match the JPI API exactly (e.g., `DueDate`,
 
 ## Available Tools (69 Total)
 
+> **1.0.3 — tool annotations.** Every tool now carries MCP `annotations`: the 23 read tools (`jpi_api_info`, `jpi_get_*`, `jpi_list_*`) are `readOnlyHint: true`; writes are `readOnlyHint: false`, and `jpi_delete_*` are also `destructiveHint: true`. Claude Code's plan mode runs read-only tools without a permission prompt and still asks for writes. 1.0.3 also makes `jpi_list_jobs_at_risk` skip Finished jobs. **Not published to npm** (npm `latest` is 1.0.2) — on Pete's Mac, Claude Code runs this repo's `dist/index.js` directly.
+
 ### Helper (1 tool)
 | Tool | Description |
 |------|-------------|

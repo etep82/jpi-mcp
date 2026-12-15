@@ -36,6 +36,7 @@ const tools: Tool[] = [
   // ========== Helper Tool (1) ==========
   {
     name: 'jpi_api_info',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get information about the JPI API and available endpoints. Use this to understand what operations are available.',
     inputSchema: {
       type: 'object',
@@ -47,6 +48,7 @@ const tools: Tool[] = [
   // ========== Components (9 tools) ==========
   {
     name: 'jpi_list_components',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'List all components in the JPI system. Components are reusable building blocks that can be referenced by jobs.',
     inputSchema: {
       type: 'object',
@@ -56,6 +58,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_create_component',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Create a new component with tasks.',
     inputSchema: {
       type: 'object',
@@ -81,6 +84,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_component',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a specific component by its GUID.',
     inputSchema: {
       type: 'object',
@@ -92,6 +96,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_component',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update an existing component.',
     inputSchema: {
       type: 'object',
@@ -104,6 +109,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_component',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a component by its GUID.',
     inputSchema: {
       type: 'object',
@@ -115,6 +121,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_component_task',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a specific task within a component.',
     inputSchema: {
       type: 'object',
@@ -127,6 +134,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_add_component_task',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Add a new task to a component.',
     inputSchema: {
       type: 'object',
@@ -144,6 +152,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_component_task',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update a task within a component.',
     inputSchema: {
       type: 'object',
@@ -160,6 +169,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_component_task',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a task from a component.',
     inputSchema: {
       type: 'object',
@@ -174,6 +184,7 @@ const tools: Tool[] = [
   // ========== Jobs (27 tools) ==========
   {
     name: 'jpi_list_jobs',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'List all jobs in the JPI system with FULL task details. WARNING: Returns large payload. Use jpi_list_jobs_summary for job overviews or jpi_list_jobs_at_risk for risk analysis.',
     inputSchema: {
       type: 'object',
@@ -183,6 +194,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_list_jobs_summary',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'List all jobs WITHOUT task details. Returns job metadata only (Name, DueDate, PlannedEnd, Status, etc.) with TaskCount. Use this for job overviews to reduce token usage (~80% smaller than jpi_list_jobs).',
     inputSchema: {
       type: 'object',
@@ -192,6 +204,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_list_jobs_at_risk',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'List jobs at risk of missing due dates. Returns only active jobs (Started/Planned, excludes Finished) where IsDueDateExceeded=true OR BufferLevel < threshold. Minimal fields for maximum token efficiency (~95% smaller than jpi_list_jobs).',
     inputSchema: {
       type: 'object',
@@ -206,6 +219,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_create_job',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Create a new job with tasks and scheduling information.',
     inputSchema: {
       type: 'object',
@@ -225,6 +239,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_job',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a specific job by its GUID.',
     inputSchema: {
       type: 'object',
@@ -236,6 +251,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_job',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update an existing job.',
     inputSchema: {
       type: 'object',
@@ -254,6 +270,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_job',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a job by its GUID.',
     inputSchema: {
       type: 'object',
@@ -265,6 +282,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_task',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a specific task within a job.',
     inputSchema: {
       type: 'object',
@@ -277,6 +295,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_add_task',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Add a new task to a job.',
     inputSchema: {
       type: 'object',
@@ -297,6 +316,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_task',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update a task within a job.',
     inputSchema: {
       type: 'object',
@@ -316,6 +336,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_task',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a task from a job.',
     inputSchema: {
       type: 'object',
@@ -328,6 +349,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_jcr',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a Job Component Reference (JCR) - a reference to a component used in a job.',
     inputSchema: {
       type: 'object',
@@ -340,6 +362,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_add_jcr',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Add a Job Component Reference to a job.',
     inputSchema: {
       type: 'object',
@@ -355,6 +378,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_jcr',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update a Job Component Reference.',
     inputSchema: {
       type: 'object',
@@ -370,6 +394,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_jcr',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a Job Component Reference.',
     inputSchema: {
       type: 'object',
@@ -382,6 +407,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_create_jobs_batch',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Create multiple jobs in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -393,6 +419,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_jobs_batch',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update multiple jobs in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -404,6 +431,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_jobs_batch',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete multiple jobs in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -415,6 +443,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_add_tasks_batch',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Add multiple tasks to a job in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -427,6 +456,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_tasks_batch',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update multiple tasks within a job in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -439,6 +469,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_tasks_batch',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete multiple tasks from a job in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -451,6 +482,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_add_jcrs_batch',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Add multiple Job Component References to a job in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -463,6 +495,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_jcrs_batch',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update multiple Job Component References in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -475,6 +508,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_jcrs_batch',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete multiple Job Component References in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -487,6 +521,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_create_tasks_cross_jobs',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Create tasks across multiple jobs in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -498,6 +533,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_tasks_cross_jobs',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update tasks across multiple jobs in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -509,6 +545,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_tasks_cross_jobs',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete tasks across multiple jobs in a single batch operation.',
     inputSchema: {
       type: 'object',
@@ -522,6 +559,7 @@ const tools: Tool[] = [
   // ========== Job Templates (13 tools) ==========
   {
     name: 'jpi_list_templates',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'List all job templates. Templates are reusable job definitions.',
     inputSchema: {
       type: 'object',
@@ -531,6 +569,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_create_template',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Create a new job template.',
     inputSchema: {
       type: 'object',
@@ -543,6 +582,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_template',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a specific job template by its GUID.',
     inputSchema: {
       type: 'object',
@@ -554,6 +594,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_template',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update an existing job template.',
     inputSchema: {
       type: 'object',
@@ -566,6 +607,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_template',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a job template by its GUID.',
     inputSchema: {
       type: 'object',
@@ -577,6 +619,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_template_task',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a specific task within a template.',
     inputSchema: {
       type: 'object',
@@ -589,6 +632,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_add_template_task',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Add a new task to a template.',
     inputSchema: {
       type: 'object',
@@ -606,6 +650,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_template_task',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update a task within a template.',
     inputSchema: {
       type: 'object',
@@ -622,6 +667,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_template_task',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a task from a template.',
     inputSchema: {
       type: 'object',
@@ -634,6 +680,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_tcr',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a Template Component Reference (TCR).',
     inputSchema: {
       type: 'object',
@@ -646,6 +693,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_add_tcr',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Add a Template Component Reference to a template.',
     inputSchema: {
       type: 'object',
@@ -659,6 +707,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_tcr',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update a Template Component Reference.',
     inputSchema: {
       type: 'object',
@@ -672,6 +721,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_tcr',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a Template Component Reference.',
     inputSchema: {
       type: 'object',
@@ -686,6 +736,7 @@ const tools: Tool[] = [
   // ========== JPI Events (2 tools) ==========
   {
     name: 'jpi_get_events',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get JPI events (change log) created after a specific timestamp.',
     inputSchema: {
       type: 'object',
@@ -697,6 +748,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_events_filtered',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get JPI events filtered by event type.',
     inputSchema: {
       type: 'object',
@@ -715,6 +767,7 @@ const tools: Tool[] = [
   // ========== Resource Categories (5 tools) ==========
   {
     name: 'jpi_list_resource_categories',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'List all resource categories. Categories group related resource groups.',
     inputSchema: {
       type: 'object',
@@ -724,6 +777,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_create_resource_category',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Create a new resource category.',
     inputSchema: {
       type: 'object',
@@ -735,6 +789,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_resource_category',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a specific resource category by its GUID.',
     inputSchema: {
       type: 'object',
@@ -746,6 +801,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_resource_category',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update a resource category.',
     inputSchema: {
       type: 'object',
@@ -758,6 +814,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_resource_category',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a resource category by its GUID.',
     inputSchema: {
       type: 'object',
@@ -771,6 +828,7 @@ const tools: Tool[] = [
   // ========== Resource Groups (5 tools) ==========
   {
     name: 'jpi_list_resource_groups',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'List all resource groups. Groups organize resources that can perform similar work.',
     inputSchema: {
       type: 'object',
@@ -780,6 +838,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_create_resource_group',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Create a new resource group.',
     inputSchema: {
       type: 'object',
@@ -793,6 +852,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_resource_group',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a specific resource group by its GUID.',
     inputSchema: {
       type: 'object',
@@ -804,6 +864,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_resource_group',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update a resource group.',
     inputSchema: {
       type: 'object',
@@ -818,6 +879,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_resource_group',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a resource group by its GUID.',
     inputSchema: {
       type: 'object',
@@ -831,6 +893,7 @@ const tools: Tool[] = [
   // ========== Resources (5 tools) ==========
   {
     name: 'jpi_list_resources',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'List all resources. Resources are machines, workers, or other entities that perform work.',
     inputSchema: {
       type: 'object',
@@ -840,6 +903,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_create_resource',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Create a new resource.',
     inputSchema: {
       type: 'object',
@@ -855,6 +919,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_get_resource',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get a specific resource by its GUID.',
     inputSchema: {
       type: 'object',
@@ -866,6 +931,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_resource',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update a resource.',
     inputSchema: {
       type: 'object',
@@ -881,6 +947,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_delete_resource',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description: 'Delete a resource by its GUID.',
     inputSchema: {
       type: 'object',
@@ -894,6 +961,7 @@ const tools: Tool[] = [
   // ========== Settings (2 tools) ==========
   {
     name: 'jpi_get_settings',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: 'Get the JPI application settings including custom fields, planning configuration, and display options.',
     inputSchema: {
       type: 'object',
@@ -903,6 +971,7 @@ const tools: Tool[] = [
   },
   {
     name: 'jpi_update_settings',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: 'Update JPI application settings.',
     inputSchema: {
       type: 'object',

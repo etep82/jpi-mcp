@@ -70,3 +70,9 @@ The `JpiClient` class in `client.ts` wraps all JPI API endpoints with typed meth
 Environment variables:
 - `JPI_API_TOKEN` (required): JPI API bearer token
 - `JPI_BASE_URL` (optional): Defaults to `https://api.just-plan-it.com`
+
+## Tool annotations and the local build (1.0.3)
+
+- Every entry in `const tools` carries `annotations`. A new read tool must be `readOnlyHint: true`; a new write tool `readOnlyHint: false` (and `destructiveHint: true` if it deletes). Claude Code's plan mode prompts for every tool that is not `readOnlyHint: true`, whatever the user's allow rules say.
+- Claude Code on Pete's Mac runs `node <this repo>/dist/index.js` (configured in `~/.claude.json` and GVTTime's `.mcp.json`), not the npm package. **After editing `src/`, run `npm run build`** or the change never reaches it.
+- npm `latest` is still 1.0.2. Publishing 1.0.3+ is optional (see `MCPupdateInstruction.md`).
