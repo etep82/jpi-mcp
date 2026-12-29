@@ -152,7 +152,7 @@ required route params. Body fields are passed through to the API as-is.
 |---|---|---|---|---|---|
 | `jpi_list_resources` | All resources (**incl. `LoadData` load/capacity per day**). | none | `GetResource[]` | R | `GET /v1/resources` |
 | `jpi_get_resource` | One resource (incl. `LoadData`). | **guid** | `GetResource` | R | `GET /v1/resources/{guid}` |
-| `jpi_create_resource` | Create. JPI refuses a resource without its groups: create the group first. | **Name**, **WorktimesPerWeekday[]**, **ResourceGroups[]** (or ResourceGroupGuid for one), Capacity, Finite, CalendarExceptions[] | `GetResource` | W | `POST /v1/resources` |
+| `jpi_create_resource` | Create. JPI refuses a resource without its groups: create the group first. | **Name**, **WorktimesPerWeekday[]**, **ResourceGroups[]** (or ResourceGroupGuid for one), Capacity, Finite, CalendarExceptions[] (sent as `[]` when left out: JPI answers 500 without it) | `GetResource` | W | `POST /v1/resources` |
 | `jpi_update_resource` | Update. The three lists each replace the whole list. | **guid**, Name, Capacity, Finite, Disabled, ResourceGroups[], WorktimesPerWeekday[], CalendarExceptions[] | `GetResource` | W | `PATCH /v1/resources/{guid}` |
 | `jpi_delete_resource` | Delete. | **guid** | `GetResource[]` | D | `DELETE /v1/resources/{guid}` |
 

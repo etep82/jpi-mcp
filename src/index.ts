@@ -999,8 +999,28 @@ const tools: Tool[] = [
  * a resource could not be created at all ("Required property ResourceGroups is not set"), and a group's category was
  * never the one asked for.
  */
+/**
+ * A list that arrived as its JSON text is the list. A client that was started before a field was added to a tool does
+ * not know the field is a list and sends it as text, which JPI refuses as "Error converting value".
+ */
+function listsOf(args: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  const out = { ...args };
+  for (const key of keys) {
+    const value = out[key];
+    if (typeof value !== 'string' || !value.trim().startsWith('[')) continue;
+    try {
+      const list: unknown = JSON.parse(value);
+      if (Array.isArray(list)) out[key] = list;
+    } catch {
+      // not a list after all: JPI says what is wrong with it
+    }
+  }
+  return out;
+}
+
 function resourceBody(args: Record<string, unknown>): Record<string, unknown> {
-  const { guid: _guid, ResourceGroupGuid, ...rest } = args;
+  const { guid: _guid, ResourceGroupGuid, ...given } = args;
+  const rest = listsOf(given, ['ResourceGroups', 'WorktimesPerWeekday', 'CalendarExceptions']);
   if (rest.ResourceGroups === undefined && typeof ResourceGroupGuid === 'string' && ResourceGroupGuid !== '') {
     return { ...rest, ResourceGroups: [ResourceGroupGuid] };
   }
@@ -1008,7 +1028,8 @@ function resourceBody(args: Record<string, unknown>): Record<string, unknown> {
 }
 
 function groupBody(args: Record<string, unknown>): Record<string, unknown> {
-  const { guid: _guid, ResourceCategoryGuid, ...rest } = args;
+  const { guid: _guid, ResourceCategoryGuid, ...given } = args;
+  const rest = listsOf(given, ['Resources']);
   if (rest.ResourceCategory === undefined && typeof ResourceCategoryGuid === 'string' && ResourceCategoryGuid !== '') {
     return { ...rest, ResourceCategory: ResourceCategoryGuid };
   }
@@ -1211,7 +1232,9 @@ async function handleToolCall(name: string, args: Record<string, unknown>): Prom
       case 'jpi_list_resources':
         return await client.listResources();
       case 'jpi_create_resource':
-        return await client.createResource(resourceBody(args) as any);
+        // JPI answers 500 with an empty body when a new resource has no CalendarExceptions at all, though its schema
+        // calls the field nullable. An empty list is "no exceptions".
+        return await client.createResource({ CalendarExceptions: [], ...resourceBody(args) } as any);
       case 'jpi_get_resource':
         return await client.getResource(args.guid as string);
       case 'jpi_update_resource':

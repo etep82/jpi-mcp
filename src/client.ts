@@ -98,11 +98,14 @@ export class JpiClient {
     });
 
     if (!response.ok) {
-      let errorBody: unknown;
+      // Read once: a body can only be read one time, so trying json() and then text() lost every answer that was not
+      // JSON and reported "Body is unusable" in place of what JPI said.
+      const raw = await response.text();
+      let errorBody: unknown = raw;
       try {
-        errorBody = await response.json();
+        errorBody = JSON.parse(raw);
       } catch {
-        errorBody = await response.text();
+        // not JSON: the text itself is the answer
       }
       throw new JpiApiError(
         `JPI API Error: ${response.status} ${response.statusText}`,
