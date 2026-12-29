@@ -839,12 +839,12 @@ const tools: Tool[] = [
   {
     name: 'jpi_create_resource_group',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-    description: 'Create a new resource group.',
+    description: 'Create a new resource group. Without a category JPI makes one with the group\'s own name. To put a new resource in it, create the group first: a resource must name its groups when it is created.',
     inputSchema: {
       type: 'object',
       properties: {
         Name: { type: 'string', description: 'Group name' },
-        ResourceCategoryGuid: { type: 'string', description: 'Category GUID (optional)' },
+        ResourceCategoryGuid: { type: 'string', description: 'Category GUID (optional; sent to JPI as ResourceCategory)' },
         Resources: { type: 'array', items: { type: 'string' }, description: 'Array of resource GUIDs' }
       },
       required: ['Name']
@@ -871,8 +871,8 @@ const tools: Tool[] = [
       properties: {
         guid: { type: 'string', description: 'Group GUID' },
         Name: { type: 'string', description: 'New group name' },
-        ResourceCategoryGuid: { type: 'string', description: 'New category GUID' },
-        Resources: { type: 'array', items: { type: 'string' }, description: 'New resource GUIDs' }
+        ResourceCategoryGuid: { type: 'string', description: 'New category GUID (sent to JPI as ResourceCategory)' },
+        Resources: { type: 'array', items: { type: 'string' }, description: 'New resource GUIDs. Replaces the whole list.' }
       },
       required: ['guid']
     }
@@ -904,15 +904,17 @@ const tools: Tool[] = [
   {
     name: 'jpi_create_resource',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-    description: 'Create a new resource.',
+    description: 'Create a new resource. JPI refuses one without its groups, so create the group first and pass it here.',
     inputSchema: {
       type: 'object',
       properties: {
         Name: { type: 'string', description: 'Resource name' },
-        Capacity: { type: 'number', description: 'Resource capacity (default 100)' },
+        Capacity: { type: 'number', description: 'Resource capacity; 1 = one task at a time' },
         Finite: { type: 'boolean', description: 'Whether resource is finite' },
-        ResourceGroupGuid: { type: 'string', description: 'Resource group GUID' },
-        WorktimesPerWeekday: { type: 'array', description: 'Work schedule configuration' }
+        ResourceGroups: { type: 'array', items: { type: 'string' }, description: 'GUIDs of the resource groups it belongs to' },
+        ResourceGroupGuid: { type: 'string', description: 'One resource group GUID; the same as ResourceGroups with one entry' },
+        WorktimesPerWeekday: { type: 'array', description: 'Seven of { DayOfWeek: "Monday".."Sunday", WorkTime: "08:10-12:00 13:00-17:30" }; "00:00-24:00" = all day, "" = closed' },
+        CalendarExceptions: { type: 'array', description: 'Optional days that differ: { Date: "2027-01-01T00:00:00", WorkTime: "" }' }
       },
       required: ['Name', 'WorktimesPerWeekday']
     }
@@ -940,7 +942,10 @@ const tools: Tool[] = [
         Name: { type: 'string', description: 'New resource name' },
         Capacity: { type: 'number', description: 'New capacity' },
         Finite: { type: 'boolean', description: 'Whether resource is finite' },
-        Disabled: { type: 'boolean', description: 'Whether resource is disabled' }
+        Disabled: { type: 'boolean', description: 'Whether resource is disabled' },
+        ResourceGroups: { type: 'array', items: { type: 'string' }, description: 'GUIDs of every group it belongs to. Replaces the whole list: read the resource first and send all of them.' },
+        WorktimesPerWeekday: { type: 'array', description: 'Seven of { DayOfWeek, WorkTime }. Replaces the whole week.' },
+        CalendarExceptions: { type: 'array', description: 'Replaces the whole list of calendar exceptions.' }
       },
       required: ['guid']
     }
@@ -988,6 +993,27 @@ const tools: Tool[] = [
 // ============================================
 // Tool Handler
 // ============================================
+
+/**
+ * JPI's own names for two fields these tools named differently. Until 1.0.4 both were sent as given and JPI ignored them:
+ * a resource could not be created at all ("Required property ResourceGroups is not set"), and a group's category was
+ * never the one asked for.
+ */
+function resourceBody(args: Record<string, unknown>): Record<string, unknown> {
+  const { guid: _guid, ResourceGroupGuid, ...rest } = args;
+  if (rest.ResourceGroups === undefined && typeof ResourceGroupGuid === 'string' && ResourceGroupGuid !== '') {
+    return { ...rest, ResourceGroups: [ResourceGroupGuid] };
+  }
+  return rest;
+}
+
+function groupBody(args: Record<string, unknown>): Record<string, unknown> {
+  const { guid: _guid, ResourceCategoryGuid, ...rest } = args;
+  if (rest.ResourceCategory === undefined && typeof ResourceCategoryGuid === 'string' && ResourceCategoryGuid !== '') {
+    return { ...rest, ResourceCategory: ResourceCategoryGuid };
+  }
+  return rest;
+}
 
 async function handleToolCall(name: string, args: Record<string, unknown>): Promise<unknown> {
   try {
@@ -1173,11 +1199,11 @@ async function handleToolCall(name: string, args: Record<string, unknown>): Prom
       case 'jpi_list_resource_groups':
         return await client.listResourceGroups();
       case 'jpi_create_resource_group':
-        return await client.createResourceGroup(args as any);
+        return await client.createResourceGroup(groupBody(args) as any);
       case 'jpi_get_resource_group':
         return await client.getResourceGroup(args.guid as string);
       case 'jpi_update_resource_group':
-        return await client.updateResourceGroup(args.guid as string, args as any);
+        return await client.updateResourceGroup(args.guid as string, groupBody(args) as any);
       case 'jpi_delete_resource_group':
         return await client.deleteResourceGroup(args.guid as string);
 
@@ -1185,11 +1211,11 @@ async function handleToolCall(name: string, args: Record<string, unknown>): Prom
       case 'jpi_list_resources':
         return await client.listResources();
       case 'jpi_create_resource':
-        return await client.createResource(args as any);
+        return await client.createResource(resourceBody(args) as any);
       case 'jpi_get_resource':
         return await client.getResource(args.guid as string);
       case 'jpi_update_resource':
-        return await client.updateResource(args.guid as string, args as any);
+        return await client.updateResource(args.guid as string, resourceBody(args) as any);
       case 'jpi_delete_resource':
         return await client.deleteResource(args.guid as string);
 

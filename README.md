@@ -127,7 +127,9 @@ All API fields use **PascalCase** to match the JPI API exactly (e.g., `DueDate`,
 
 ## Available Tools (69 Total)
 
-> **1.0.3 — tool annotations.** Every tool now carries MCP `annotations`: the 23 read tools (`jpi_api_info`, `jpi_get_*`, `jpi_list_*`) are `readOnlyHint: true`; writes are `readOnlyHint: false`, and `jpi_delete_*` are also `destructiveHint: true`. Claude Code's plan mode runs read-only tools without a permission prompt and still asks for writes. 1.0.3 also makes `jpi_list_jobs_at_risk` skip Finished jobs. **Not published to npm** (npm `latest` is 1.0.2) — on Pete's Mac, Claude Code runs this repo's `dist/index.js` directly.
+> **1.0.4 — a resource can be created.** `jpi_create_resource` sent its group as `ResourceGroupGuid`, a name JPI does not know, so every call ended in `Required property "ResourceGroups" is not set`. It now takes `ResourceGroups` (GUIDs) and still accepts `ResourceGroupGuid` for one group; create the group first. `jpi_update_resource` also takes `ResourceGroups`, `WorktimesPerWeekday` and `CalendarExceptions` (each replaces its whole list). `jpi_create_resource_group` / `jpi_update_resource_group` send the category as `ResourceCategory`; before, it was dropped in silence and JPI made a category named after the group. A full day is `"00:00-24:00"`, a closed day `""`.
+>
+> **1.0.3 — tool annotations.** Every tool now carries MCP `annotations`: the 23 read tools (`jpi_api_info`, `jpi_get_*`, `jpi_list_*`) are `readOnlyHint: true`; writes are `readOnlyHint: false`, and `jpi_delete_*` are also `destructiveHint: true`. Claude Code's plan mode runs read-only tools without a permission prompt and still asks for writes. 1.0.3 also makes `jpi_list_jobs_at_risk` skip Finished jobs. 1.0.3 was never published on its own: it reaches npm inside 1.0.4. On the maintainer's machine, Claude Code runs this repo's `dist/index.js` directly.
 
 ### Helper (1 tool)
 | Tool | Description |

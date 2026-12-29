@@ -44,13 +44,14 @@ export interface GetResourceGroup {
 
 export interface PostResourceGroup {
   Name: string;
-  ResourceCategoryGuid?: string | null;
+  /** Guid of the category. JPI's own name for the field; without it JPI makes a category named after the group. */
+  ResourceCategory?: string | null;
   Resources?: string[] | null;
 }
 
 export interface PatchResourceGroup {
   Name?: string | null;
-  ResourceCategoryGuid?: string | null;
+  ResourceCategory?: string | null;
   Resources?: string[] | null;
 }
 
@@ -93,7 +94,8 @@ export interface PostResource {
   WorktimesPerWeekday: PostWorkTimePerWeekday[];
   Capacity?: number;
   Finite?: boolean;
-  ResourceGroupGuid?: string | null;
+  /** Guids of the groups it belongs to. JPI refuses a resource without this property. */
+  ResourceGroups?: string[] | null;
   CalendarExceptions?: PostCalendarException[];
 }
 
@@ -102,7 +104,8 @@ export interface PatchResource {
   Capacity?: number | null;
   Finite?: boolean | null;
   Disabled?: boolean | null;
-  ResourceGroupGuid?: string | null;
+  /** Replaces the whole list. */
+  ResourceGroups?: string[] | null;
   WorktimesPerWeekday?: PostWorkTimePerWeekday[] | null;
   CalendarExceptions?: PostCalendarException[] | null;
 }
