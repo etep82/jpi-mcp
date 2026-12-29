@@ -4,7 +4,7 @@ Model Context Protocol (MCP) server for [Just Plan It (JPI)](https://just-plan-i
 
 ## Features
 
-- **69 MCP Tools** covering all JPI API endpoints
+- **72 MCP Tools** covering all JPI API endpoints
 - Full CRUD operations for all JPI entities
 - Batch operations for efficient bulk updates
 - Cross-job task operations
@@ -77,7 +77,8 @@ set JPI_API_TOKEN=your-token && npx -y jpi-mcp
 ```
 jpi-mcp/
 ├── src/
-│   ├── index.ts          # MCP server setup, 69 tool definitions, request handlers
+│   ├── index.ts          # MCP server setup, 72 tool definitions, request handlers
+│   ├── calendar.ts       # Calendar exceptions: checks, merge, reset, verification (no network)
 │   ├── client.ts         # JpiClient class - HTTP client for JPI API v1
 │   └── types/            # TypeScript types matching JPI API schemas
 │       ├── index.ts      # Re-exports all types
@@ -125,8 +126,10 @@ Resource Categories
 ### Field Naming Convention
 All API fields use **PascalCase** to match the JPI API exactly (e.g., `DueDate`, `TaskNo`, `ResourceGroupConstraints`).
 
-## Available Tools (69 Total)
+## Available Tools (72 Total)
 
+> **1.1.0 — calendar exceptions, one day at a time.** A day could only be changed through `jpi_update_resource` with a `CalendarExceptions` list, and reading the calendar meant `jpi_get_resource` with all its `LoadData`. Three tools take that over: `jpi_list_calendar_exceptions` (the weekday hours and the exceptions in a date range, no `LoadData`), `jpi_set_calendar_exceptions` (add or replace days on up to 20 resources) and `jpi_reset_calendar_exceptions` (give a day its weekday hours back). What JPI's `PATCH` does with the list is not documented; measured against the live API, it **merges by date**: a day sent is added or replaces the day on that date, a day left out stays, an empty list changes nothing, and so **the API cannot delete an exception**, only JPI's own screen can (the 1.0.4 note below says the list is replaced: it is not). A reset therefore does not remove the entry: it rewrites it with the resource's own weekday hours and a note, the day plans like a normal day, and the entry stays listed in JPI until somebody deletes it there. A `WorkTime` of `null` is stored as `""`, a closed day, so the tools refuse it. Set and reset read the list, send all of it back and read it again: a write counts as `verified` only when the read-back shows the wanted days as sent and every other day as it was, and the run stops at the first resource where it does not. Both are a dry run unless `dry_run: false` is given. An exception gives the work time of the whole day (`""` closed, `"00:00-24:00"` all day); overtime usually needs the day on the machine and on the people who run it. `npm test` runs these rules against a stand-in for the API.
+>
 > **1.0.5 — creating a resource works end to end.** 1.0.4 got past the missing groups and then met JPI's `500` with an empty body: a new resource needs `CalendarExceptions`, though the schema calls it nullable. `jpi_create_resource` now sends an empty list when none is given. A failed call shows what JPI answered (the body was read twice, and every answer that was not JSON became `Body is unusable`). A list sent as its JSON text is taken as the list, for clients started before a list field was added.
 >
 > **1.0.4 — a resource can be created.** `jpi_create_resource` sent its group as `ResourceGroupGuid`, a name JPI does not know, so every call ended in `Required property "ResourceGroups" is not set`. It now takes `ResourceGroups` (GUIDs) and still accepts `ResourceGroupGuid` for one group; create the group first. `jpi_update_resource` also takes `ResourceGroups`, `WorktimesPerWeekday` and `CalendarExceptions` (each replaces its whole list). `jpi_create_resource_group` / `jpi_update_resource_group` send the category as `ResourceCategory`; before, it was dropped in silence and JPI made a category named after the group. A full day is `"00:00-24:00"`, a closed day `""`.
@@ -231,6 +234,28 @@ All API fields use **PascalCase** to match the JPI API exactly (e.g., `DueDate`,
 | `jpi_get_resource` | Get a resource |
 | `jpi_update_resource` | Update a resource |
 | `jpi_delete_resource` | Delete a resource |
+
+### Resource Calendar Exceptions (3 tools)
+| Tool | Description |
+|------|-------------|
+| `jpi_list_calendar_exceptions` | List a resource's weekday hours and its exceptions in a date range, without `LoadData` |
+| `jpi_set_calendar_exceptions` | Add or replace single days on one or more resources, keeping the others; dry run by default, read back and verified |
+| `jpi_reset_calendar_exceptions` | Give single days their weekday hours back (the API cannot delete an exception, so the entry is rewritten and stays listed); dry run by default, read back and verified |
+
+An exception gives the work time of one whole day and replaces that day's weekday hours. Open a Saturday for overtime on a machine and its operator, first as a dry run:
+
+```json
+{
+  "guids": ["machine-guid", "operator-guid"],
+  "days": [
+    { "Date": "2027-01-16", "WorkTime": "08:00-12:00 13:00-17:00", "Note": "overtime", "Category": "Extra Time" }
+  ]
+}
+```
+
+The answer lists, per resource, what would be `added` and `replaced` (`was` / `now`). Send the same call with `"dry_run": false` to write; each resource then reports `written` and `verified`, and a `problem` when the read-back is not what was sent. `"WorkTime": ""` closes the day (leave, holiday, machine down).
+
+To undo a day, reset it: `jpi_reset_calendar_exceptions` with `{ "guids": [...], "dates": ["2027-01-16"] }` writes each resource's own hours for that weekday into the exception (a Saturday that is normally closed is closed again). JPI's API has no way to delete an exception, so the entry stays in JPI, with a note saying it was reset, until somebody deletes it there.
 
 ### Settings (2 tools)
 | Tool | Description |
@@ -352,6 +377,14 @@ All tools return structured error responses:
 npm run build
 ```
 
+### Test
+
+```bash
+npm test
+```
+
+Builds, then runs `test/` with Node's own test runner. The tests use a stand-in for the API held in memory and never reach JPI.
+
 ### Watch Mode
 
 ```bash
@@ -377,7 +410,7 @@ npm start
 ## API Reference
 
 This MCP server wraps the JPI REST API v1. For detailed API documentation:
-- [**jpi-api.md**](./jpi-api.md) — full tool inventory (all 69 tools), endpoint map, entity model, JHQ linking, safety split, and deployment notes for reuse by external agents. **Note:** auth is the `X-Api-Key` header (not Bearer), and `JobNo` is not a v1 API field — see the corrections box at the top of that doc.
+- [**jpi-api.md**](./jpi-api.md) — full tool inventory (all 72 tools), endpoint map, entity model, JHQ linking, safety split, and deployment notes for reuse by external agents. **Note:** auth is the `X-Api-Key` header (not Bearer), and `JobNo` is not a v1 API field — see the corrections box at the top of that doc.
 - [**hermes-deployment.md**](./hermes-deployment.md) — VPS deployment runbook (stdio / HTTP-bridge / direct-REST paths) for running this server behind a Hermes agent.
 - [JPI API Swagger](https://api.just-plan-it.com/swagger)
 - [Just Plan It Website](https://just-plan-it.com)

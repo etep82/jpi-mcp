@@ -12,6 +12,12 @@ import {
   Tool
 } from "@modelcontextprotocol/sdk/types.js";
 import { JpiClient, JpiApiError } from './client.js';
+import {
+  CalendarApi,
+  listCalendarExceptions,
+  setCalendarExceptions,
+  resetCalendarExceptions
+} from './calendar.js';
 
 // Environment configuration
 const JPI_API_TOKEN = process.env.JPI_API_TOKEN;
@@ -29,7 +35,7 @@ const client = new JpiClient({
 });
 
 // ============================================
-// Tool Definitions (67 tools)
+// Tool Definitions (72 tools)
 // ============================================
 
 const tools: Tool[] = [
@@ -945,7 +951,7 @@ const tools: Tool[] = [
         Disabled: { type: 'boolean', description: 'Whether resource is disabled' },
         ResourceGroups: { type: 'array', items: { type: 'string' }, description: 'GUIDs of every group it belongs to. Replaces the whole list: read the resource first and send all of them.' },
         WorktimesPerWeekday: { type: 'array', description: 'Seven of { DayOfWeek, WorkTime }. Replaces the whole week.' },
-        CalendarExceptions: { type: 'array', description: 'Replaces the whole list of calendar exceptions.' }
+        CalendarExceptions: { type: 'array', description: 'Days of { Date, WorkTime, Note, Category }. JPI merges them into the calendar by date: a day sent replaces the day on that date, days left out stay, and no day can be removed this way. A WorkTime of null is stored as "" (closed all day). Prefer jpi_set_calendar_exceptions / jpi_reset_calendar_exceptions, which check the work time and read the result back.' }
       },
       required: ['guid']
     }
@@ -960,6 +966,67 @@ const tools: Tool[] = [
         guid: { type: 'string', description: 'Resource GUID' }
       },
       required: ['guid']
+    }
+  },
+
+  // ========== Resource calendar exceptions (3 tools) ==========
+  // JPI has no endpoint for one exception: the list goes through PATCH /v1/resources/{guid}, which merges it into the
+  // calendar by date and cannot delete a day (measured against the live API for 1.1.0). Set and reset read the list,
+  // change the days asked for, send all of it back and read it again, so a day is never changed at the cost of the
+  // others, whatever the PATCH does with a list.
+  {
+    name: 'jpi_list_calendar_exceptions',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    description: 'List the calendar exceptions of one resource: the days whose work time differs from its weekday hours (holiday, leave, maintenance, overtime). Returns { Guid, Name, WorktimesPerWeekday, total, exceptions }: the weekday hours, the count of all exceptions, and the exceptions from `from` to `to` (both included) sorted by date. Leaves out the resource\'s LoadData, so use this and not jpi_get_resource to look at a calendar.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        guid: { type: 'string', description: 'Resource GUID' },
+        from: { type: 'string', description: 'First day to show, "YYYY-MM-DD". Left out: from the earliest.' },
+        to: { type: 'string', description: 'Last day to show, "YYYY-MM-DD". Left out: to the latest.' }
+      },
+      required: ['guid']
+    }
+  },
+  {
+    name: 'jpi_set_calendar_exceptions',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    description: 'Add or change calendar exceptions on one or more resources, day by day, keeping every other exception of each resource. An exception gives the work time of that whole day and replaces the day\'s weekday hours; a day has one exception, so a day that already has one is replaced (note and category included). Use it to close a day (leave, holiday, machine down) or to open hours (overtime). DRY RUN FIRST: dry_run defaults to true and returns, per resource, what would be added and replaced (was / now) without writing; call again with dry_run: false to write. Every write is read back and checked (verified); the run stops at the first resource that cannot be read, written or verified, and written_guids names the ones already written. Overtime usually needs the day on both the machine and the people who run it, so pass all their GUIDs. JPI merges exceptions by date and its API cannot delete one: to give a day back its weekday hours use jpi_reset_calendar_exceptions.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        guids: { type: 'array', items: { type: 'string' }, description: 'Resource GUIDs, up to 20. Each gets the same days.' },
+        days: {
+          type: 'array',
+          description: 'Up to 60 days, one entry per date.',
+          items: {
+            type: 'object',
+            properties: {
+              Date: { type: 'string', description: '"YYYY-MM-DD" (or "YYYY-MM-DDT00:00:00")' },
+              WorkTime: { type: 'string', description: 'The work time of the whole day. "" = closed all day; otherwise segments "HH:MM-HH:MM" separated by one space, early to late, not overlapping, e.g. "08:10-10:00 10:10-12:00 13:00-15:00 15:10-17:30"; all day is "00:00-24:00".' },
+              Note: { type: 'string', description: 'Free text kept with the day. Left out: none.' },
+              Category: { type: 'string', description: 'Sent unchanged. Seen in JPI: "Vacation", "Maintenance", "Extra Time", "Sick leave", "Miscellaneous"; "" or left out: none.' }
+            },
+            required: ['Date', 'WorkTime']
+          }
+        },
+        dry_run: { type: 'boolean', description: 'Default true: show what would change and write nothing. false: write, read back and verify.' }
+      },
+      required: ['guids', 'days']
+    }
+  },
+  {
+    name: 'jpi_reset_calendar_exceptions',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    description: 'Give days that have a calendar exception their normal hours back, on one or more resources, keeping every other exception. JPI\'s API cannot delete an exception, so this does not remove it: it rewrites the exception of each date with the resource\'s own weekday hours for that date (from its WorktimesPerWeekday; a weekday that is closed stays closed), an empty category and a note saying it was reset. The day then plans like a normal day, and the entry stays listed in JPI until somebody deletes it there (Master data, Calendar exceptions). Use it to undo a leave, a machine-down day or an overtime day. A date that has no exception is reported in not_found and nothing is written for it. DRY RUN FIRST: dry_run defaults to true and returns, per resource, what would be reset (was / now) without writing; call again with dry_run: false to write. Every write is read back and checked (verified); the run stops at the first resource that cannot be read, written or verified, or that has no weekday hours for one of the dates.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        guids: { type: 'array', items: { type: 'string' }, description: 'Resource GUIDs, up to 20.' },
+        dates: { type: 'array', items: { type: 'string' }, description: 'Up to 60 days to give their weekday hours back, "YYYY-MM-DD".' },
+        dry_run: { type: 'boolean', description: 'Default true: show what would be reset and write nothing. false: write, read back and verify.' }
+      },
+      required: ['guids', 'dates']
     }
   },
 
@@ -1035,6 +1102,12 @@ function groupBody(args: Record<string, unknown>): Record<string, unknown> {
   }
   return rest;
 }
+
+/** The two calls the calendar tools make. The PATCH carries the exceptions and nothing else of the resource. */
+const calendarApi: CalendarApi = {
+  read: (guid) => client.getResource(guid),
+  write: (guid, exceptions) => client.updateResource(guid, { CalendarExceptions: exceptions } as any)
+};
 
 async function handleToolCall(name: string, args: Record<string, unknown>): Promise<unknown> {
   try {
@@ -1241,6 +1314,14 @@ async function handleToolCall(name: string, args: Record<string, unknown>): Prom
         return await client.updateResource(args.guid as string, resourceBody(args) as any);
       case 'jpi_delete_resource':
         return await client.deleteResource(args.guid as string);
+
+      // Resource calendar exceptions
+      case 'jpi_list_calendar_exceptions':
+        return await listCalendarExceptions(calendarApi, args ?? {});
+      case 'jpi_set_calendar_exceptions':
+        return await setCalendarExceptions(calendarApi, listsOf(args ?? {}, ['guids', 'days']));
+      case 'jpi_reset_calendar_exceptions':
+        return await resetCalendarExceptions(calendarApi, listsOf(args ?? {}, ['guids', 'dates']));
 
       // Settings
       case 'jpi_get_settings':

@@ -4,7 +4,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Project Overview
 
-JPI MCP Server is a Model Context Protocol (MCP) server that provides 69 tools for interacting with the Just Plan It (JPI) job scheduling and resource management API. It enables AI assistants to manage jobs, tasks, resources, templates, and components in the JPI system.
+JPI MCP Server is a Model Context Protocol (MCP) server that provides 72 tools for interacting with the Just Plan It (JPI) job scheduling and resource management API. It enables AI assistants to manage jobs, tasks, resources, templates, and components in the JPI system.
 
 ## Commands
 
@@ -23,7 +23,7 @@ JPI_API_TOKEN=your-token npm start
 
 ```
 src/
-├── index.ts       # MCP server setup, tool definitions (69 tools), and request handlers
+├── index.ts       # MCP server setup, tool definitions (72 tools), and request handlers
 ├── client.ts      # JpiClient class - HTTP client for JPI API v1
 └── types/         # TypeScript types matching JPI API schemas
     ├── index.ts   # Re-exports all types

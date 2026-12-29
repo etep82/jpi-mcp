@@ -27,11 +27,11 @@ extrapolated; unresolved items are marked **UNCERTAIN** with how to verify.
 
 ---
 
-## 1. MCP tool inventory (69 tools)
+## 1. MCP tool inventory (72 tools)
 
 Legend — **Access**: `R` = read-only, `W` = create/update (mutates), `D` = delete (mutates).
 All tools return the raw JPI JSON (the server does `JSON.stringify` of the API response), except the
-three marked **†** which are computed by the server. On error every tool returns
+six marked **†** which are computed by the server. On error every tool returns
 `{ error:true, status, statusText, message, body }` instead of throwing.
 
 Params: `name:type` — **bold** = required. Path-style args (`guid`, `jobGuid`, `taskGuid`, …) are
@@ -153,8 +153,59 @@ required route params. Body fields are passed through to the API as-is.
 | `jpi_list_resources` | All resources (**incl. `LoadData` load/capacity per day**). | none | `GetResource[]` | R | `GET /v1/resources` |
 | `jpi_get_resource` | One resource (incl. `LoadData`). | **guid** | `GetResource` | R | `GET /v1/resources/{guid}` |
 | `jpi_create_resource` | Create. JPI refuses a resource without its groups: create the group first. | **Name**, **WorktimesPerWeekday[]**, **ResourceGroups[]** (or ResourceGroupGuid for one), Capacity, Finite, CalendarExceptions[] (sent as `[]` when left out: JPI answers 500 without it) | `GetResource` | W | `POST /v1/resources` |
-| `jpi_update_resource` | Update. The three lists each replace the whole list. | **guid**, Name, Capacity, Finite, Disabled, ResourceGroups[], WorktimesPerWeekday[], CalendarExceptions[] | `GetResource` | W | `PATCH /v1/resources/{guid}` |
+| `jpi_update_resource` | Update. `ResourceGroups[]` and `WorktimesPerWeekday[]` each replace the whole list. `CalendarExceptions[]` does **not**: JPI merges it into the calendar by date (a day sent replaces that day, days left out stay, nothing is removed; verified 1.1.0). For calendar days use the three calendar tools below. | **guid**, Name, Capacity, Finite, Disabled, ResourceGroups[], WorktimesPerWeekday[], CalendarExceptions[] | `GetResource` | W | `PATCH /v1/resources/{guid}` |
 | `jpi_delete_resource` | Delete. | **guid** | `GetResource[]` | D | `DELETE /v1/resources/{guid}` |
+
+### Resource calendar exceptions (3, since 1.1.0) — one day at a time
+
+An exception is `{ Date: "2027-01-16T00:00:00", WorkTime, Note, Category }`: one per date per resource, and it gives
+the work time of that **whole day** in place of the weekday hours. `WorkTime`: `""` = closed all day; otherwise
+segments `HH:MM-HH:MM` separated by one space (`"08:10-10:00 10:10-12:00 13:00-15:00 15:10-17:30"`); all day is
+`"00:00-24:00"`. `Category` is sent unchanged and any text is accepted; values seen: `""`, `null`, `"Vacation"`,
+`"Maintenance"`, `"Extra Time"`, `"Sick leave"`, `"Miscellaneous"`.
+
+JPI has **no endpoint for one exception**: the list lives on the resource and goes through
+`PATCH /v1/resources/{guid}`. What that PATCH does with `CalendarExceptions` is not in JPI's documentation; this is
+what the live API did when it was measured for 1.1.0:
+
+| Sent | What JPI did |
+|---|---|
+| A list of one new day | **Merged by date:** the day was added, the days already there stayed. |
+| The same date again | That day's `WorkTime`, `Note` and `Category` were replaced. |
+| An empty list `[]` | Nothing changed. A day left out of the list is **not** removed. |
+| `WorkTime: null` | Stored as `""`, a **closed** day; `Note` and `Category` came back absent. Never a removal. |
+| `Note: ""`, `Category: ""` | Accepted, read back as `""`. |
+| (read-back) | The days come back sorted by date. |
+
+So **the API cannot delete an exception**; only JPI's own screen (Master data → Calendar exceptions) can. The tools
+below follow from that. Set and reset still read the resource, send the **whole** resulting list, read the resource
+again and compare: right under a merging PATCH and under a replacing one, so a change on JPI's side shows up as
+`verified: false` and not as a lost calendar. `verified: true` means the read-back shows the days that were sent as
+sent and every other day as it was.
+
+| Tool | Purpose | Params | Returns | Access | Vendor endpoint |
+|---|---|---|---|---|---|
+| `jpi_list_calendar_exceptions` **†** | Weekday hours and the exceptions in a date range, sorted by date. Never `LoadData` (which makes `jpi_get_resource` about 95 KB). | **guid**, from, to (`YYYY-MM-DD`, both included, both optional) | `{ Guid, Name, WorktimesPerWeekday, total, exceptions[] }` (`total` counts all, not only the range) | R | `GET /v1/resources/{guid}` (server trims) |
+| `jpi_set_calendar_exceptions` **†** | Add days, or replace the day on the same date (note and category included), on each resource in turn. Every other exception is sent back exactly as it was read. | **guids[]** (≤ 20), **days[]** (≤ 60) of { **Date**, **WorkTime**, Note, Category }, dry_run (default `true`) | `{ dry_run, results[], written_guids[], stopped_at?, not_attempted?, next? }`; per resource `{ Guid, Name, before_total, after_total, added[], replaced[{ Date, was, now }], written, verified, problem? }` | W | `GET` → `PATCH /v1/resources/{guid}` `{ CalendarExceptions }` → `GET` |
+| `jpi_reset_calendar_exceptions` **†** | Give days that have an exception their normal hours back. Does **not** remove the entry: it rewrites it with the resource's own `WorktimesPerWeekday` hours for that date's weekday, `Category: ""` and a note saying it was reset. A date without an exception is left alone (`not_found`). | **guids[]** (≤ 20), **dates[]** (≤ 60), dry_run (default `true`) | Same envelope plus `left_in_jpi` (a sentence: the entries stay listed until deleted in JPI); per resource `{ Guid, Name, before_total, after_total, reset[{ Date, was, now }], not_found[], written, verified, problem? }` | W | `GET` → `PATCH /v1/resources/{guid}` `{ CalendarExceptions }` → `GET` |
+
+- **Dry run first.** Without `dry_run: false` nothing is written and the result has `written: false`, `verified: false`.
+- **The run stops at the first resource that cannot be read, written or verified.** `written_guids` names the ones
+  already written, `stopped_at` the one that failed, `not_attempted` the rest.
+- **Refused before any request** (the answer is `{ error: "<what is wrong>" }` with `isError`): a date that is not
+  `YYYY-MM-DD` / `YYYY-MM-DDT00:00:00` or not on the calendar, the same date or GUID twice, more than 20 GUIDs or
+  60 days, a `WorkTime` that is not text (JPI would store it as a closed day) or not in the form above (segment start
+  before end, early to late, no overlap, `24:00` only as an end), a field other than the four.
+- **Not written at all:** a resource whose answer has no `CalendarExceptions` list, or whose list already has two
+  entries on one date.
+- **Reset, in detail.** The weekday is worked out from the date alone (no clock, no time zone). A weekday that is
+  closed (`""`) stays closed: resetting an overtime Sunday closes it again. A resource with no entry, or no hours,
+  for that weekday is refused whole (`problem`), nothing is written for it and the run stops there. After a reset
+  `after_total` equals `before_total`: the entry is still listed in JPI, planning like a normal day, until somebody
+  deletes it there. It holds the hours as they were at the reset: if the weekday hours change later, reset the day
+  again or delete the entry.
+- **Overtime** usually needs the day on the machine and on the people who run it, so one call takes several GUIDs.
+- `""` and `null` count as the same value when the read-back is compared; the order of the list does not count.
 
 ### Settings (2) — `GetSettings` (§3.8)
 
@@ -351,18 +402,19 @@ with a `-N` suffix** — there is no parent/child job field in the API; only `Pr
 **Give Hermes the READ set only until Pete approves writes.** All read tools are GETs or pure
 server-side computation — **none have hidden side effects.**
 
-**READ-ONLY (safe, 23 tools):**
+**READ-ONLY (safe, 24 tools):**
 `jpi_api_info`, `jpi_list_components`, `jpi_get_component`, `jpi_get_component_task`,
 `jpi_list_jobs`, `jpi_list_jobs_summary`, `jpi_list_jobs_at_risk`, `jpi_get_job`, `jpi_get_task`,
 `jpi_get_jcr`, `jpi_list_templates`, `jpi_get_template`, `jpi_get_template_task`, `jpi_get_tcr`,
 `jpi_get_events`, `jpi_get_events_filtered`, `jpi_list_resource_categories`,
 `jpi_get_resource_category`, `jpi_list_resource_groups`, `jpi_get_resource_group`,
-`jpi_list_resources`, `jpi_get_resource`, `jpi_get_settings`.
+`jpi_list_resources`, `jpi_get_resource`, `jpi_list_calendar_exceptions`, `jpi_get_settings`.
 (`jpi_list_jobs_summary` and `jpi_list_jobs_at_risk` are computed locally from `GET /v1/jobs` —
 read-only, no writes.)
 
-**MUTATING — withhold until approved (46 tools):** every `create_*`, `update_*`, `delete_*`,
-`add_*`, all `*_batch`, all `*_cross_jobs`, and **`jpi_update_settings`**.
+**MUTATING — withhold until approved (48 tools):** every `create_*`, `update_*`, `delete_*`,
+`add_*`, all `*_batch`, all `*_cross_jobs`, `jpi_set_calendar_exceptions`, `jpi_reset_calendar_exceptions`
+(both write only with `dry_run: false`), and **`jpi_update_settings`**.
 
 **Highest blast radius (require explicit per-call confirmation even after writes are enabled):**
 `jpi_delete_jobs_batch`, `jpi_delete_tasks_batch`, `jpi_delete_jcrs_batch`,
@@ -393,7 +445,7 @@ despite the enum bug; and any `update_*`/`add_*` is a write even when it "just" 
 1. **Preferred — run the `jpi-mcp` server on the VPS** and have Hermes drive it over stdio. Reasons:
    you get the two token-saving reducers (`jpi_list_jobs_summary`, `jpi_list_jobs_at_risk`) for free,
    typed passthrough, a single dependency surface, and a clean read/write tool split to gate on. Cost:
-   Hermes needs to manage a stdio subprocess and the ~45 write tools must be withheld by policy.
+   Hermes needs to manage a stdio subprocess and the 48 write tools must be withheld by policy.
 2. **Alternative — Hermes calls the vendor REST API directly** (same `X-Api-Key`, endpoint map in §2).
    Choose this only if Hermes cannot manage a stdio subprocess or you want zero extra processes. Cost:
    you must reimplement `list_jobs_summary`/`list_jobs_at_risk` (they're client-side logic, §3.6), and

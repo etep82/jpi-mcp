@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-JPI MCP Server is a Model Context Protocol (MCP) server that provides 69 tools for interacting with the Just Plan It (JPI) job scheduling and resource management API. It enables AI assistants to manage jobs, tasks, resources, templates, and components in the JPI system.
+JPI MCP Server is a Model Context Protocol (MCP) server that provides 72 tools for interacting with the Just Plan It (JPI) job scheduling and resource management API. It enables AI assistants to manage jobs, tasks, resources, templates, and components in the JPI system.
 
 ## Commands
 
@@ -15,6 +15,9 @@ npm run build
 # Development (watch mode)
 npm run dev
 
+# Test (builds first; Node's own runner, a stand-in API, never the real one)
+npm test
+
 # Run locally (requires JPI_API_TOKEN)
 JPI_API_TOKEN=your-token npm start
 ```
@@ -23,7 +26,8 @@ JPI_API_TOKEN=your-token npm start
 
 ```
 src/
-├── index.ts       # MCP server setup, tool definitions (69 tools), and request handlers
+├── index.ts       # MCP server setup, tool definitions (72 tools), and request handlers
+├── calendar.ts    # Calendar exceptions: checks, merge, reset, verification. No network, no MCP imports
 ├── client.ts      # JpiClient class - HTTP client for JPI API v1
 └── types/         # TypeScript types matching JPI API schemas
     ├── index.ts   # Re-exports all types
@@ -61,6 +65,7 @@ The `JpiClient` class in `client.ts` wraps all JPI API endpoints with typed meth
 | Templates | 13 | CRUD + tasks + TCRs |
 | Events | 2 | Change tracking |
 | Resources | 5 | CRUD |
+| Resource calendar exceptions | 3 | List / set / reset single days (read, PATCH the whole list, read back). The PATCH merges by date and cannot delete a day, so a reset rewrites the day with its weekday hours |
 | Resource Groups | 5 | CRUD |
 | Resource Categories | 5 | CRUD |
 | Settings | 2 | Get/Update |
